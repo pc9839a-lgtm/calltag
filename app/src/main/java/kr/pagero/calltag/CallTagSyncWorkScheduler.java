@@ -35,7 +35,7 @@ public final class CallTagSyncWorkScheduler {
 
         // CallTagApplication invokes this on every process start. Reconcile the local CallLog
         // safety net here as well so it remains scheduled independently of cloud-sync eligibility.
-        CallMonitorRecoveryScheduler.reconcile(app);
+        CallMonitorRecoveryScheduler.cancel(app);
 
         WorkManager manager = WorkManager.getInstance(app);
         if (!eligible(app)) {

@@ -1,6 +1,5 @@
 package kr.pagero.calltag;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
@@ -17,25 +16,12 @@ public final class FeatureAccessGate {
             showPlanRequired(context, feature);
             return;
         }
-        // SEND_SMS is requested when a user saves a call automation rule.
-        if (PHONE.equals(feature) && !SetupRequirements.hasCoreRuntimePermissions(context)) {
-            Intent setup = SetupRequirements.requiredSetupIntent(context);
-            if (!(context instanceof Activity)) setup.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            context.startActivity(setup);
-            return;
-        }
         context.startActivity(new Intent(context, destination));
     }
 
     public static boolean require(Context context, String feature) {
         if (!allowed(context, feature)) {
             showPlanRequired(context, feature);
-            return false;
-        }
-        if (PHONE.equals(feature) && !SetupRequirements.hasCoreRuntimePermissions(context)) {
-            Intent setup = SetupRequirements.requiredSetupIntent(context);
-            if (!(context instanceof Activity)) setup.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            context.startActivity(setup);
             return false;
         }
         return true;

@@ -9,8 +9,6 @@ android = '{http://schemas.android.com/apk/res/android}'
 manifest = next(build.glob('intermediates/merged_manifests/release/**/AndroidManifest.xml'))
 tree = ET.parse(manifest).getroot()
 permissions = {e.get(android + 'name') for e in tree.findall('uses-permission')}
-assert 'android.permission.READ_CALL_LOG' in permissions
-assert 'android.permission.SEND_SMS' in permissions
 assert not any('AD_ID' in p or 'AD_SERVICES' in p or 'ADVERTISING' in p for p in permissions)
 assert not any('ADServices' in p or 'ACCESS_ADSERVICES' in p for p in permissions)
 app = tree.find('application')

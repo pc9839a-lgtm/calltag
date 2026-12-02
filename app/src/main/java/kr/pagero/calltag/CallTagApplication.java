@@ -22,7 +22,6 @@ public final class CallTagApplication extends Application implements Application
         }
     };
 
-    private boolean routingToSetup;
     private int startedActivities;
     private long lastLeadForegroundSyncAt;
 
@@ -51,7 +50,6 @@ public final class CallTagApplication extends Application implements Application
         }, "calltag-startup-recovery").start();
 
         if (AuthSessionStore.hasSession(this)) {
-            SetupRequirements.refreshScreeningRoleState(this);
             EntitlementRefreshManager.request(this, true);
             PageroLeadSyncManager.requestSync(this, true);
             UniversalLeadSyncManager.requestSync(this, true);
@@ -59,9 +57,6 @@ public final class CallTagApplication extends Application implements Application
             CallTagPushManager.registerIfAvailable(this);
             CallTagSyncManager.request(this, false);
             CallTagSyncWorkScheduler.reconcile(this);
-            if (SetupRequirements.isReady(this)) {
-                SetupRequirements.startCallMonitoring(this);
-            }
         }
     }
 
@@ -82,18 +77,6 @@ public final class CallTagApplication extends Application implements Application
     public void onActivityResumed(Activity activity) {
         SystemBarInsetsInstaller.install(activity);
         CallTagThemeManager.applyActivityAppearance(activity);
-        if (activity instanceof PostCallActivity) {
-            CrashTelemetryStore.record(activity, "post_call", "visible", "");
-            PostCallLaunchReceipt.markVisible(activity);
-            PostCallRecoveryStore.markDelivered(activity,
-                    activity.getIntent().getLongExtra(PostCallActivity.EXTRA_CALL_LOG_ID, -1L));
-            PostCallPopupWindowInstaller.install(activity);
-            routingToSetup = false;
-            return;
-        }
-        if (AuthSessionStore.hasSession(activity)) {
-            SetupRequirements.refreshScreeningRoleState(activity);
-        }
         if (activity instanceof CustomerQuickEditActivity) {
             CrashTelemetryStore.record(activity, "customer_quick_edit", "visible", "");
         } else if (activity instanceof HomeTaskEditorActivity) {
@@ -113,9 +96,6 @@ public final class CallTagApplication extends Application implements Application
                 if (EntitlementNoticeActivity.shouldOpen(activity)) {
                     activity.startActivity(new Intent(activity, EntitlementNoticeActivity.class));
                 }
-                // If Android killed CallTag between call end and popup delivery, recover the newest
-                // unresolved review as soon as the user returns to the app foreground.
-                PostCallRecoveryStore.recoverLatest(activity, true);
             }
             if (HomeTaskRefreshStore.consume(activity)) {
                 CrashTelemetryStore.record(activity, "home_today_tasks", "refresh_after_save", "");
@@ -128,35 +108,15 @@ public final class CallTagApplication extends Application implements Application
         if (activity instanceof ManualMessageActivity) {
             ManualMessageUxEnhancer.enhance((ManualMessageActivity) activity);
         }
-        if (activity instanceof CallerIdSetupActivity
-                || activity instanceof InitialPermissionActivity
-                || activity instanceof AuthGateActivity
-                || activity instanceof LoginActivity
-                || activity instanceof EntitlementNoticeActivity) {
-            routingToSetup = false;
-            return;
+        if (AuthSessionStore.hasSession(activity) && isProtectedActivity(activity)) {
+            PageroLeadSyncManager.requestSync(activity);
+            UniversalLeadSyncManager.requestSync(activity);
         }
-        if (!isProtectedActivity(activity) || routingToSetup) return;
-        if (!AuthSessionStore.hasSession(activity)) return;
-
-        PageroLeadSyncManager.requestSync(activity);
-        UniversalLeadSyncManager.requestSync(activity);
-        if (SetupRequirements.isReady(activity)) {
-            SetupRequirements.startCallMonitoring(activity);
-            return;
-        }
-
-        routingToSetup = true;
-        activity.startActivity(SetupRequirements.requiredSetupIntent(activity));
     }
 
     @Override
     public void onActivityStarted(Activity activity) {
         startedActivities++;
-        if (activity instanceof PostCallActivity) {
-            PostCallLaunchReceipt.markVisible(activity);
-            PostCallPopupWindowInstaller.install(activity);
-        }
         if (activity instanceof MainActivity) {
             MainActivityCardInteractionFix.install((MainActivity) activity);
             ExternalLeadMenuInstaller.install((MainActivity) activity);
@@ -191,7 +151,6 @@ public final class CallTagApplication extends Application implements Application
                 || activity instanceof CustomerMessagePickerActivity
                 || activity instanceof StageSettingsActivity
                 || activity instanceof TaskTypeSettingsActivity
-                || activity instanceof MessageAutomationSettingsActivity
                 || activity instanceof MessageTemplateLibraryActivity
                 || activity instanceof MessageTemplateEditorActivity
                 || activity instanceof ManualMessageActivity
@@ -214,10 +173,6 @@ public final class CallTagApplication extends Application implements Application
     public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
         SystemBarInsetsInstaller.install(activity);
         CallTagThemeManager.applyActivityAppearance(activity);
-        if (activity instanceof PostCallActivity) {
-            PostCallLaunchReceipt.markVisible(activity);
-            PostCallPopupWindowInstaller.install(activity);
-        }
         if (activity instanceof MainActivity) {
             MainActivityCardInteractionFix.install((MainActivity) activity);
             ExternalLeadMenuInstaller.install((MainActivity) activity);
@@ -229,7 +184,6 @@ public final class CallTagApplication extends Application implements Application
     @Override
     public void onActivityDestroyed(Activity activity) {
         MainExitGuard.uninstall(activity);
-        PostCallPopupWindowInstaller.uninstall(activity);
         SystemBarInsetsInstaller.uninstall(activity);
         if (activity instanceof MainActivity) {
             MainActivityCardInteractionFix.uninstall((MainActivity) activity);

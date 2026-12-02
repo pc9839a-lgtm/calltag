@@ -501,9 +501,7 @@ public final class LoginActivity extends Activity {
                 EntitlementRefreshManager.request(this, true);
             }
 
-            Intent destination = SetupRequirements.isReady(this)
-                    ? new Intent(this, MainActivity.class)
-                    : SetupRequirements.requiredSetupIntent(this);
+            Intent destination = new Intent(this, MainActivity.class);
             startActivity(destination.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK));
             finish();
         } catch (Exception e) {

@@ -147,15 +147,15 @@ public final class BillingEntitlementActivity extends Activity
         LinearLayout phone = productCard(
                 "전화관리",
                 "월 1,900원",
-                "수신 고객 표시 · 통화 후 고객관리");
+                "고객 기록 · 후속 일정 관리");
         phoneButton = productButton("월 1,900원 시작", FeatureEntitlementStore.PLAN_PHONE);
         phone.addView(phoneButton, fixedTop(48, 14));
         root.addView(phone, top(9));
 
         LinearLayout message = productCard(
-                "문자자동화",
+                "문자 관리",
                 "월 990원",
-                "통화 후 자동문자 · 템플릿 · 발송관리");
+                "문자 템플릿 · 전송 알림");
         messageButton = productButton("월 990원 시작", FeatureEntitlementStore.PLAN_MESSAGE);
         message.addView(messageButton, fixedTop(48, 14));
         root.addView(message, top(10));
@@ -308,7 +308,7 @@ public final class BillingEntitlementActivity extends Activity
 
         if (value.isTrial()) {
             stateTitle.setText("무료 이용 중");
-            stateDetail.setText("전화관리 · 문자자동화");
+            stateDetail.setText("전화관리 · 문자 관리");
             if (value.remainingDays >= 0) {
                 stateMeta.setText(value.remainingDays + "일 남음"
                         + (value.endsAt.isEmpty() ? "" : " · " + displayDate(value.endsAt) + "까지"));
@@ -320,7 +320,7 @@ public final class BillingEntitlementActivity extends Activity
 
         if (value.isWebSubscription()) {
             stateTitle.setText("페이지로 통합 이용 중");
-            stateDetail.setText("전화관리 · 문자자동화");
+            stateDetail.setText("전화관리 · 문자 관리");
             stateMeta.setText(value.nextBillingAt.isEmpty()
                     ? "페이지로에서 구독 관리"
                     : "다음 결제일 " + displayDate(value.nextBillingAt));
@@ -328,7 +328,7 @@ public final class BillingEntitlementActivity extends Activity
         }
 
         if (value.phoneSubscribed && value.messageSubscribed) {
-            stateTitle.setText("전화관리 · 문자자동화 이용 중");
+            stateTitle.setText("전화관리 · 문자 관리 이용 중");
             stateDetail.setText(joinBillingDates(value));
             stateMeta.setText("두 이용권을 모두 사용하고 있습니다.");
             return;
@@ -337,12 +337,12 @@ public final class BillingEntitlementActivity extends Activity
         if (value.phoneSubscribed) {
             stateTitle.setText("전화관리 이용 중");
             stateDetail.setText(nextBillingText(value.phoneNextBillingAt));
-            stateMeta.setText("문자자동화는 이용하지 않고 있습니다.");
+            stateMeta.setText("문자 관리는 이용하지 않고 있습니다.");
             return;
         }
 
         if (value.messageSubscribed) {
-            stateTitle.setText("문자자동화 이용 중");
+            stateTitle.setText("문자 관리 이용 중");
             stateDetail.setText(nextBillingText(value.messageNextBillingAt));
             stateMeta.setText("전화관리는 이용하지 않고 있습니다.");
             return;
@@ -358,10 +358,10 @@ public final class BillingEntitlementActivity extends Activity
         String messageDate = displayDate(value.messageNextBillingAt);
         if (!phoneDate.isEmpty() && !messageDate.isEmpty()) {
             if (phoneDate.equals(messageDate)) return "다음 결제일 " + phoneDate;
-            return "전화관리 " + phoneDate + " · 문자자동화 " + messageDate;
+            return "전화관리 " + phoneDate + " · 문자 관리 " + messageDate;
         }
         if (!phoneDate.isEmpty()) return "전화관리 다음 결제일 " + phoneDate;
-        if (!messageDate.isEmpty()) return "문자자동화 다음 결제일 " + messageDate;
+        if (!messageDate.isEmpty()) return "문자 관리 다음 결제일 " + messageDate;
         return "현재 이용 중";
     }
 
@@ -470,10 +470,10 @@ public final class BillingEntitlementActivity extends Activity
 
     private String verifiedMessage(FeatureEntitlementStore.Snapshot value) {
         if (value.phoneSubscribed && value.messageSubscribed) {
-            return "전화관리 · 문자자동화 이용 중";
+            return "전화관리 · 문자 관리 이용 중";
         }
         if (value.phoneSubscribed) return "전화관리 결제 적용 완료 · 이용 중";
-        if (value.messageSubscribed) return "문자자동화 결제 적용 완료 · 이용 중";
+        if (value.messageSubscribed) return "문자 관리 결제 적용 완료 · 이용 중";
         return "구매 내역 확인 완료";
     }
 
@@ -598,7 +598,7 @@ public final class BillingEntitlementActivity extends Activity
 
     private String productName(String productId) {
         if (FeatureEntitlementStore.PLAN_PHONE.equals(productId)) return "전화관리";
-        if (FeatureEntitlementStore.PLAN_MESSAGE.equals(productId)) return "문자자동화";
+        if (FeatureEntitlementStore.PLAN_MESSAGE.equals(productId)) return "문자 관리";
         return "이용권";
     }
 

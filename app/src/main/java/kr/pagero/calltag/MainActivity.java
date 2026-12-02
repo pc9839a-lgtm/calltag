@@ -1,15 +1,12 @@
 package kr.pagero.calltag;
 
-import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -19,7 +16,6 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -32,7 +28,6 @@ import java.util.List;
 import java.util.Locale;
 
 public final class MainActivity extends Activity {
-    private static final int REQUEST_MONITOR_PERMISSIONS = 1201;
     private static final long DAY_MS = 24L * 60L * 60L * 1000L;
 
     private CallTagDbHelper db;
@@ -51,7 +46,6 @@ public final class MainActivity extends Activity {
     private TextView overdueCount;
     private TextView todayNewCount;
     private TextView todayEmpty;
-    private Switch enableMonitorButton;
     private LinearLayout todayTaskList;
 
     private LinearLayout customerList;
@@ -82,7 +76,6 @@ public final class MainActivity extends Activity {
         bindViews();
         bindActions();
         selectSection(sectionToday, navToday);
-        if (hasMonitorPermissions() && SettingsStore.isMonitorEnabled(this)) startMonitorService();
     }
 
     @Override
@@ -117,7 +110,6 @@ public final class MainActivity extends Activity {
         overdueCount = findViewById(R.id.overdueCount);
         todayNewCount = findViewById(R.id.todayNewCount);
         todayEmpty = findViewById(R.id.todayEmpty);
-        enableMonitorButton = findViewById(R.id.enableMonitorButton);
         todayTaskList = findViewById(R.id.todayTaskList);
 
         customerList = findViewById(R.id.customerList);
@@ -139,7 +131,6 @@ public final class MainActivity extends Activity {
         navCustomers.setOnClickListener(v -> selectSection(sectionCustomers, navCustomers));
         navConsultations.setOnClickListener(v -> selectSection(sectionConsultations, navConsultations));
         navMore.setOnClickListener(v -> selectSection(sectionMore, navMore));
-        enableMonitorButton.setOnClickListener(v -> toggleMonitor());
 
         findViewById(R.id.quickAddCustomer).setOnClickListener(v -> {});
         findViewById(R.id.addCustomerButton).setOnClickListener(v -> {});
@@ -183,98 +174,11 @@ public final class MainActivity extends Activity {
         todayDueCount.setText(db.countDueTodayTasks() + "\n오늘 할 일");
         overdueCount.setText(db.countOverdueTasks() + "\n기한 지남");
         todayNewCount.setText(db.countCustomersByStatus(db.firstStage()) + "\n신규 고객");
-        renderMonitorState();
         renderTasks();
         renderCustomers();
         renderCustomerStats();
         renderConsultations();
         renderMoreMenu();
-    }
-
-    private void toggleMonitor() {
-        if (!hasMonitorPermissions()) {
-            requestMonitorPermissions();
-            enableMonitorButton.setChecked(false);
-            return;
-        }
-        if (SettingsStore.isMonitorEnabled(this)) stopMonitorService();
-        else startMonitorService();
-        renderMonitorState();
-    }
-
-    private void requestMonitorPermissions() {
-        List<String> missing = new ArrayList<>();
-        if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
-            missing.add(Manifest.permission.READ_PHONE_STATE);
-        }
-        if (checkSelfPermission(Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) {
-            missing.add(Manifest.permission.READ_CALL_LOG);
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            missing.add(Manifest.permission.POST_NOTIFICATIONS);
-        }
-        if (missing.isEmpty()) {
-            startMonitorService();
-            return;
-        }
-        AlertDialog dialog = new AlertDialog.Builder(this, R.style.Theme_CallTag_Dialog)
-                .setTitle("통화 감지 권한")
-                .setMessage(missing.contains(Manifest.permission.READ_CALL_LOG)
-                        || missing.contains(Manifest.permission.READ_PHONE_STATE)
-                        ? "전화 상태와 통화기록을 사용해 통화 후 할 일을 연결합니다."
-                        : "통화 후 알림을 표시합니다.")
-                .setNegativeButton("취소", null)
-                .setPositiveButton("권한 허용", (value, which) -> requestPermissions(
-                        missing.toArray(new String[0]), REQUEST_MONITOR_PERMISSIONS))
-                .create();
-        dialog.setOnShowListener(ignored -> CallTagDialogStyler.apply(dialog));
-        dialog.show();
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode != REQUEST_MONITOR_PERMISSIONS) return;
-        if (hasMonitorPermissions()) {
-            startMonitorService();
-            Toast.makeText(this, "통화 감지를 켰습니다.", Toast.LENGTH_SHORT).show();
-        } else {
-            Toast.makeText(this, "통화 감지 권한이 필요합니다.", Toast.LENGTH_SHORT).show();
-        }
-        renderMonitorState();
-    }
-
-    private boolean hasMonitorPermissions() {
-        boolean granted = checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
-                && checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            granted = granted
-                    && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
-        }
-        return granted;
-    }
-
-    private void startMonitorService() {
-        SettingsStore.setMonitorEnabled(this, true);
-        Intent intent = new Intent(this, CallMonitorService.class).setAction(CallMonitorService.ACTION_START);
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent);
-            else startService(intent);
-        } catch (RuntimeException e) {
-            SettingsStore.setMonitorEnabled(this, false);
-            Toast.makeText(this, "통화 감지를 시작하지 못했습니다.", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void stopMonitorService() {
-        SettingsStore.setMonitorEnabled(this, false);
-        stopService(new Intent(this, CallMonitorService.class));
-    }
-
-    private void renderMonitorState() {
-        boolean enabled = hasMonitorPermissions() && SettingsStore.isMonitorEnabled(this);
-        enableMonitorButton.setChecked(enabled);
     }
 
     private void renderTasks() {
@@ -912,8 +816,6 @@ public final class MainActivity extends Activity {
 
     private void renderMoreMenu() {
         moreMenuList.removeAllViews();
-        addMenuRow("통화 후 자동문자", "수신·발신·부재중 전화 이후 문자 자동발송 설정",
-                v -> startActivity(new Intent(this, MessageAutomationSettingsActivity.class)));
         addMenuRow("고객 상태 편집", "고객 상태 이름과 색상 변경", v -> openStageSettings());
         addMenuRow("일정 종류 편집", "전화·미팅·자료 보내기 이름과 색상 변경", v -> openTaskTypeSettings());
     }

@@ -244,9 +244,7 @@ public final class GoogleCredentialLoginActivity extends Activity {
                 EntitlementRefreshManager.request(this, true);
             }
 
-            android.content.Intent destination = SetupRequirements.isReady(this)
-                    ? new android.content.Intent(this, MainActivity.class)
-                    : SetupRequirements.requiredSetupIntent(this);
+            android.content.Intent destination = new android.content.Intent(this, MainActivity.class);
             finished = true;
             startActivity(destination.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
                     | android.content.Intent.FLAG_ACTIVITY_NEW_TASK));

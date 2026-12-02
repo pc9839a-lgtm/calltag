@@ -8,7 +8,6 @@ import android.text.TextWatcher;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -53,19 +52,10 @@ public final class MoreSettingsHubView extends LinearLayout {
         addView(search, new LayoutParams(LayoutParams.MATCH_PARENT, dp(48)));
 
         Section work = section("고객과 문자");
-        work.addMenu("통화 후 자동문자", "수신 발신 부재중 자동 문자 SMS 발송 설정",
-                v -> start(MessageAutomationSettingsActivity.class));
-        work.addMenu("문자 관리", "통화 후 자동문자 템플릿 그룹 단체문자 발송 관리",
+        work.addMenu("문자 관리", "템플릿 그룹 단체문자 문자 알림",
                 v -> start(SettingsGroupActivity.intent(getContext(), SettingsGroupActivity.GROUP_MESSAGE)));
-        work.addMenu("고객 관리", "고객 상태 일정 종류 통화 후 팝업 제외",
+        work.addMenu("고객 관리", "고객 상태 일정 종류",
                 v -> start(SettingsGroupActivity.intent(getContext(), SettingsGroupActivity.GROUP_CUSTOMER)));
-
-        Section phone = section("전화 설정");
-        LayoutInflater.from(getContext()).inflate(R.layout.row_phone_settings, phone.rows, true);
-        phone.register(phone.rows.findViewById(R.id.enableMonitorButton), "통화 감지 권한 기록");
-        View caller = phone.rows.findViewById(R.id.callerIdRow);
-        caller.setOnClickListener(v -> caller.findViewById(R.id.callerIdSetupButton).performClick());
-        phone.register(caller, "발신자 정보 수신 전화 고객정보 권한");
 
         Section account = section("내 정보");
         account.addMenu("계정", "내 정보 로그인 로그아웃 회원탈퇴",

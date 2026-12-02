@@ -2,6 +2,7 @@ package kr.pagero.calltag;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.Manifest;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Typeface;
@@ -29,6 +30,7 @@ public final class ManualMessageActivity extends Activity {
     private static final int REQUEST_TEMPLATE = 8102;
     private static final int REQUEST_IMAGE = 8103;
     private static final int REQUEST_TEMPLATE_EDIT = 8104;
+    private static final int REQUEST_REMINDER_NOTIFICATIONS = 8105;
 
     private EditText phoneInput;
     private EditText bodyInput;
@@ -194,7 +196,7 @@ public final class ManualMessageActivity extends Activity {
         footer.setPadding(dp(16), dp(9), dp(16), dp(9));
         footer.setBackgroundColor(getColor(R.color.surface_soft));
 
-        Button schedule = button("후속 예약", false);
+        Button schedule = button("전송 알림", false);
         schedule.setOnClickListener(v -> showScheduleDialog());
         footer.addView(schedule, new LinearLayout.LayoutParams(0, dp(50), 1f));
 
@@ -382,6 +384,25 @@ public final class ManualMessageActivity extends Activity {
     private void schedule() {
         String body = validatedBody();
         if (body == null || blockedByPolicy(MessageAutomationManager.TRIGGER_DELAYED)) return;
+        if (!SetupRequirements.hasNotifications(this)) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    REQUEST_REMINDER_NOTIFICATIONS);
+            return;
+        }
+        saveReminder(body);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode != REQUEST_REMINDER_NOTIFICATIONS) return;
+        String body = validatedBody();
+        if (body != null && !blockedByPolicy(MessageAutomationManager.TRIGGER_DELAYED)) {
+            saveReminder(body);
+        }
+    }
+
+    private void saveReminder(String body) {
         int days;
         try {
             days = Integer.parseInt(delayDaysInput.getText().toString().trim());
@@ -407,7 +428,9 @@ public final class ManualMessageActivity extends Activity {
         } finally {
             store.close();
         }
-        showQueueResult(id, days + "일 후 문자 전송 알림을 예약했습니다.");
+        showQueueResult(id, SetupRequirements.hasNotifications(this)
+                ? days + "일 후 문자 전송 알림을 예약했습니다."
+                : "작성한 문자를 저장했습니다. 시스템 알림 설정을 확인해주세요.");
     }
 
     private boolean rememberAttachment(MessageLogStore store, long id) {

@@ -9,7 +9,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/** 고객 문자 화면의 핵심 진입점을 3개로 고정한다. */
+/** 고객 문자 작성과 전송 알림 메뉴. */
 public final class MessageSectionView extends LinearLayout {
     public static final String ACTION_CHANGED = "kr.pagero.calltag.MESSAGE_CHANGED";
 
@@ -41,16 +41,12 @@ public final class MessageSectionView extends LinearLayout {
         primaryMenu.setPadding(dp(4), dp(4), dp(4), dp(4));
         primaryMenu.setBackgroundResource(R.drawable.bg_card);
         addPrimaryRow(primaryMenu,
-                "고객선택후 문자",
+                "고객 선택 후 문자",
                 "고객을 선택하고 바로 문자 작성",
                 CustomerMessagePickerActivity.class);
         addPrimaryRow(primaryMenu,
-                "통화후 자동문자",
-                "통화 종료 후 조건에 맞춰 자동 발송",
-                MessageAutomationSettingsActivity.class);
-        addPrimaryRow(primaryMenu,
-                "페이지로 문의접수문자",
-                "페이지로 문의가 접수되면 자동 발송",
+                "문의 문자 알림",
+                "문의가 오면 전송할 문자를 알려드려요",
                 PageroLeadMessageSettingsActivity.class);
         addView(primaryMenu, topMargin(8));
 
@@ -62,8 +58,8 @@ public final class MessageSectionView extends LinearLayout {
         menu.setPadding(dp(4), dp(4), dp(4), dp(4));
         menu.setBackgroundResource(R.drawable.bg_card);
         addMenuRow(menu, "문자 템플릿", "자주 쓰는 문구와 이미지", MessageTemplateLibraryActivity.class, false);
-        addMenuRow(menu, "그룹·단체문자", "여러 고객에게 한 번에 발송", GroupCampaignHubActivity.class, true);
-        addMenuRow(menu, "발송 내역", "보낸 문자와 처리 상태 확인", MessageHistoryActivity.class, false);
+        addMenuRow(menu, "그룹·단체문자", "고객별로 메시지 앱에서 전송", GroupCampaignHubActivity.class, true);
+        addMenuRow(menu, "문자 내역", "작성한 문자와 전송 알림 확인", MessageHistoryActivity.class, false);
         addView(menu, topMargin(8));
     }
 
@@ -139,7 +135,7 @@ public final class MessageSectionView extends LinearLayout {
 
     private boolean requireMessageAccess() {
         if (FeatureEntitlementStore.hasMessageAccess(getContext())) return true;
-        Toast.makeText(getContext(), "문자자동화 이용권이 필요합니다.", Toast.LENGTH_SHORT).show();
+        Toast.makeText(getContext(), "문자 관리 이용권이 필요합니다.", Toast.LENGTH_SHORT).show();
         getContext().startActivity(new Intent(getContext(), BillingEntitlementActivity.class));
         return false;
     }

@@ -94,7 +94,6 @@ public final class AccountActivity extends Activity {
 
     private void logout() {
         String session = AuthSessionStore.session(this);
-        stopService(new Intent(this, CallMonitorService.class));
         SettingsStore.setMonitorEnabled(this, false);
         CallTagPushManager.unregisterBestEffort(this, session);
         PageroAccountStatusStore.clear(this);
@@ -155,7 +154,6 @@ public final class AccountActivity extends Activity {
     }
 
     private void finishAccountDeletion(String session) {
-        stopService(new Intent(this, CallMonitorService.class));
         CallTagPushManager.unregisterBestEffort(this, session);
         PageroAccountStatusStore.clear(this);
         FeatureEntitlementStore.clear(this);

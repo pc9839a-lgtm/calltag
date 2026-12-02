@@ -28,12 +28,11 @@ public final class MessageSettingsView extends LinearLayout {
 
     private void init() {
         setOrientation(VERTICAL);
-        addRow("자동문자 설정", MessageAutomationSettingsActivity.class);
         addRow("문자 템플릿", MessageTemplateLibraryActivity.class);
         addRow("템플릿 이미지", TemplateImageLibraryActivity.class);
         addRow("발송 제외", MessageExclusionActivity.class);
         addRow("고객 그룹", MessageGroupActivity.class);
-        addRow("발송 내역", MessageHistoryActivity.class);
+        addRow("문자 내역", MessageHistoryActivity.class);
     }
 
     private void addRow(String title, Class<?> destination) {

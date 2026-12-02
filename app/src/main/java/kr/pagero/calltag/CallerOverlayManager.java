@@ -264,7 +264,6 @@ public final class CallerOverlayManager {
             if (setupTest) {
                 SetupRequirements.markOverlayTestPassed(context);
                 SetupRequirements.markInitialFlowCompleted(context);
-                SetupRequirements.startCallMonitoring(context);
                 try {
                     context.startActivity(new Intent(context, MainActivity.class)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK

@@ -3,7 +3,6 @@ package kr.pagero.calltag;
 import android.Manifest;
 import android.app.role.RoleManager;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -26,51 +25,10 @@ public final class SetupRequirements {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
-    public static boolean hasPhoneState(Context context) {
-        return context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE)
-                == PackageManager.PERMISSION_GRANTED;
-    }
-
-    public static boolean hasPhoneNumbers(Context context) {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O
-                || context.checkSelfPermission(Manifest.permission.READ_PHONE_NUMBERS)
-                == PackageManager.PERMISSION_GRANTED;
-    }
-
-    public static boolean hasCallLog(Context context) {
-        return context.checkSelfPermission(Manifest.permission.READ_CALL_LOG)
-                == PackageManager.PERMISSION_GRANTED;
-    }
-
-    public static boolean hasSms(Context context) {
-        return context.checkSelfPermission(Manifest.permission.SEND_SMS)
-                == PackageManager.PERMISSION_GRANTED;
-    }
-
     public static boolean hasNotifications(Context context) {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
                 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 == PackageManager.PERMISSION_GRANTED;
-    }
-
-    /**
-     * Permissions required for the phone CRM itself. SMS and notifications are intentionally not
-     * included: refusing either optional permission must not disable call detection/customer CRM.
-     */
-    public static boolean hasCoreRuntimePermissions(Context context) {
-        return hasContacts(context)
-                && hasPhoneState(context)
-                && hasPhoneNumbers(context)
-                && hasCallLog(context);
-    }
-
-    /** Backward-compatible alias used by existing setup gates. */
-    public static boolean hasRequiredRuntimePermissions(Context context) {
-        return hasCoreRuntimePermissions(context);
-    }
-
-    public static boolean messagePermissionReady(Context context) {
-        return hasSms(context);
     }
 
     public static boolean popupNotificationReady(Context context) {
@@ -136,12 +94,6 @@ public final class SetupRequirements {
                         context, CallPopupNotificationManager.POST_CALL_CHANNEL_ID);
     }
 
-    /** Base phone CRM readiness. Optional SMS/notification access never disables this gate. */
-    public static boolean baseReady(Context context) {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                && hasCoreRuntimePermissions(context);
-    }
-
     public static boolean initialFlowCompleted(Context context) {
         return preferences(context).getBoolean(KEY_INITIAL_FLOW_COMPLETED, false);
     }
@@ -168,40 +120,6 @@ public final class SetupRequirements {
 
     public static void invalidateTestWhenPrerequisitesMissing(Context context) {
         if (!hasOverlay(context) || !hasScreeningRole(context)) clearOverlayTest(context);
-    }
-
-    public static boolean isReady(Context context) {
-        return initialFlowCompleted(context)
-                && hasCoreRuntimePermissions(context);
-    }
-
-    public static Intent requiredSetupIntent(Context context) {
-        return new Intent(context, InitialPermissionActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-    }
-
-    public static void startCallMonitoring(Context context) {
-        if (!hasPhoneState(context) || !hasCallLog(context)) {
-            SettingsStore.setMonitorEnabled(context, false);
-            return;
-        }
-
-        // Keep the user's monitor intent enabled even if an OEM temporarily blocks the foreground
-        // service. The independent WorkManager safety net can still reconcile durable CallLog rows.
-        SettingsStore.setMonitorEnabled(context, true);
-        CallMonitorRecoveryScheduler.ensureScheduled(context);
-        Intent service = new Intent(context, CallMonitorService.class)
-                .setAction(CallMonitorService.ACTION_START);
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(service);
-            } else {
-                context.startService(service);
-            }
-        } catch (RuntimeException error) {
-            CrashTelemetryStore.record(context, "call_monitor", "start_failed_recovery_kept",
-                    error.getClass().getSimpleName());
-        }
     }
 
     private static SharedPreferences preferences(Context context) {

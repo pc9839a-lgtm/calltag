@@ -1,7 +1,6 @@
 package kr.pagero.calltag;
 
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -93,8 +92,6 @@ public final class CallTagBackupManager {
         synchronized (LOCK) {
             Context app = context.getApplicationContext();
             ensureNoSending(app, "발송 중인 문자가 있어 백업을 시작할 수 없습니다.");
-            boolean monitorEnabled = SettingsStore.isMonitorEnabled(app);
-            app.stopService(new Intent(app, CallMonitorService.class));
             File stage = new File(app.getCacheDir(), "calltag-backup-stage-" + UUID.randomUUID());
             try {
                 SnapshotStats stats = snapshotCurrentData(app, stage);
@@ -114,7 +111,6 @@ public final class CallTagBackupManager {
                 throw error;
             } finally {
                 deleteRecursively(stage);
-                if (monitorEnabled) startMonitor(app);
             }
         }
     }
@@ -129,13 +125,11 @@ public final class CallTagBackupManager {
             Context app = context.getApplicationContext();
             File extracted = new File(app.getCacheDir(), "calltag-restore-stage-" + UUID.randomUUID());
             File rollback = new File(app.getNoBackupFilesDir(), "calltag-restore-rollback-" + UUID.randomUUID());
-            boolean monitorEnabledBefore = SettingsStore.isMonitorEnabled(app);
             try {
                 JSONObject manifest = decryptAndExtract(app, source, password, extracted);
                 validateManifest(app, extracted, manifest);
                 ensureNoSending(app, "발송 중인 문자가 있어 복원할 수 없습니다. 발송 결과를 확인한 뒤 다시 시도해주세요.");
 
-                app.stopService(new Intent(app, CallMonitorService.class));
                 snapshotCurrentData(app, rollback);
                 cancelAllKnownMessageAlarms(app);
 
@@ -164,7 +158,6 @@ public final class CallTagBackupManager {
                             + "개 · 설정 " + result.preferenceCount
                             + "개 · 이미지 " + result.imageCount
                             + "개 · 이미지 누락 " + result.missingImageCount + "개");
-                    if (SettingsStore.isMonitorEnabled(app)) startMonitor(app);
                     return result;
                 } catch (Exception restoreError) {
                     Exception rollbackError = null;
@@ -180,7 +173,6 @@ public final class CallTagBackupManager {
                     } catch (Exception error) {
                         rollbackError = error;
                     }
-                    if (monitorEnabledBefore) startMonitor(app);
                     if (rollbackError != null) {
                         throw new IOException("복원과 자동 롤백에 모두 실패했습니다. 앱 상태 진단을 확인해주세요. 복원 오류: "
                                 + safeError(restoreError) + " · 롤백 오류: " + safeError(rollbackError), rollbackError);
@@ -851,17 +843,6 @@ public final class CallTagBackupManager {
     private static void requirePassword(char[] password) {
         if (password == null || password.length < 8) {
             throw new IllegalArgumentException("백업 암호는 8자 이상 입력해주세요.");
-        }
-    }
-
-    private static void startMonitor(Context context) {
-        if (!SettingsStore.isMonitorEnabled(context)) return;
-        Intent service = new Intent(context, CallMonitorService.class)
-                .setAction(CallMonitorService.ACTION_START);
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(service);
-            else context.startService(service);
-        } catch (RuntimeException ignored) {
         }
     }
 

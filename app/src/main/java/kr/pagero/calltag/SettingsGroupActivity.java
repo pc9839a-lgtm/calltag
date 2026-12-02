@@ -60,9 +60,7 @@ public final class SettingsGroupActivity extends Activity {
         root.addView(card, topMargin(16));
 
         if (GROUP_MESSAGE.equals(group)) {
-            addRow(card, "통화 후 자동문자", v -> FeatureAccessGate.open(
-                    this, MessageAutomationSettingsActivity.class, FeatureAccessGate.MESSAGE));
-            addRow(card, "페이지로 문의 자동문자", v -> FeatureAccessGate.open(
+            addRow(card, "페이지로 문의 문자 알림", v -> FeatureAccessGate.open(
                     this, PageroLeadMessageSettingsActivity.class, FeatureAccessGate.MESSAGE));
             addRow(card, "문자 문구·이미지", v -> startActivity(
                     new Intent(this, MessageTemplateLibraryActivity.class)));
@@ -73,7 +71,6 @@ public final class SettingsGroupActivity extends Activity {
         } else if (GROUP_CUSTOMER.equals(group)) {
             addRow(card, "고객 상태", v -> startActivity(new Intent(this, StageSettingsActivity.class)));
             addRow(card, "일정 종류", v -> startActivity(new Intent(this, TaskTypeSettingsActivity.class)));
-            addRow(card, "통화 후 팝업 제외", v -> startActivity(new Intent(this, PostCallExclusionActivity.class)));
         } else if (GROUP_DATA.equals(group)) {
             addRow(card, "동기화 상태", v -> startActivity(new Intent(this, CallTagSyncStatusActivity.class)));
             addRow(card, "백업 및 복원", v -> startActivity(new Intent(this, BackupRestoreActivity.class)));

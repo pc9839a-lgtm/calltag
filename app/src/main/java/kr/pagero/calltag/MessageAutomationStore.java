@@ -113,30 +113,9 @@ public final class MessageAutomationStore {
     }
 
     static boolean allowsQueuedMessage(Context context, MessageRecord record) {
-        if (isCallTriggeredMessage(record)
-                || PageroLeadMessageAutomation.TRIGGER_PAGERO_LEAD_RECEIVED.equals(record.triggerType)) {
-            return allowsAutomaticTrigger(context, record.triggerType);
-        }
-        return true;
-    }
-
-    /** Recheck the matching rule at execution time. */
-    public static boolean allowsAutomaticTrigger(Context context, String trigger) {
-        if (MessageAutomationManager.TRIGGER_CONNECTED.equals(trigger)
-                || MessageAutomationManager.TRIGGER_INCOMING.equals(trigger)
-                || MessageAutomationManager.TRIGGER_OUTGOING.equals(trigger)) {
-            return isEnabled(context) && connectedEnabled(context);
-        }
-        if (MessageAutomationManager.TRIGGER_MISSED.equals(trigger)) {
-            return isEnabled(context) && missedEnabled(context);
-        }
-        if (MessageAutomationManager.TRIGGER_DELAYED.equals(trigger)) {
-            return isEnabled(context) && delayedEnabled(context);
-        }
-        if (PageroLeadMessageAutomation.TRIGGER_PAGERO_LEAD_RECEIVED.equals(trigger)) {
-            return PageroLeadMessageSettings.enabled(context);
-        }
-        return true;
+        if (isCallTriggeredMessage(record)) return false;
+        return !PageroLeadMessageAutomation.TRIGGER_PAGERO_LEAD_RECEIVED.equals(record.triggerType)
+                || PageroLeadMessageSettings.enabled(context);
     }
 
     public static boolean delayedEnabled(Context context) {

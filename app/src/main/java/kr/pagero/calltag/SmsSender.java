@@ -1,15 +1,8 @@
 package kr.pagero.calltag;
 
-import android.Manifest;
-import android.app.PendingIntent;
 import android.content.Context;
-import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.telephony.SmsManager;
 
-import java.util.ArrayList;
-import java.util.List;
 
 public final class SmsSender {
     private SmsSender() {}
@@ -46,7 +39,9 @@ public final class SmsSender {
             if (!MessageAutomationStore.allowsQueuedMessage(context, record)) {
                 failWithoutTransport(context, store, messageId,
                         MessageLogStore.STATUS_SKIPPED,
-                        "자동문자 설정이 꺼져 발송하지 않았습니다.");
+                        MessageAutomationStore.isCallTriggeredMessage(record)
+                                ? "통화 기반 자동문자는 종료되었습니다."
+                                : "문의 문자 알림 설정이 꺼져 있습니다.");
                 return;
             }
 
@@ -64,72 +59,7 @@ public final class SmsSender {
                         MessageLogStore.STATUS_FAILED, "문자자동화 구독 권한이 없습니다.");
                 return;
             }
-            if (!MessageAutomationStore.isCallTriggeredMessage(record)
-                    || MmsComposer.hasAttachment(context, messageId)) {
-                MmsComposer.postComposeNotification(context, messageId);
-                CampaignRuntimeManager.onSendResult(context, messageId, false, Integer.MIN_VALUE);
-                return;
-            }
-            if (context.checkSelfPermission(Manifest.permission.SEND_SMS)
-                    != PackageManager.PERMISSION_GRANTED) {
-                failWithoutTransport(context, store, messageId,
-                        MessageLogStore.STATUS_FAILED, "문자 발송 권한이 필요합니다.");
-                return;
-            }
-            if (!SimProfileManager.isActive(context, record.subscriptionId)) {
-                failWithoutTransport(context, store, messageId,
-                        MessageLogStore.STATUS_FAILED,
-                        "선택한 문자 SIM을 사용할 수 없습니다. 발송 회선을 다시 선택해주세요.");
-                return;
-            }
-
-            String normalized = PhoneNumberNormalizer.normalize(record.phone);
-            if (normalized.length() < 8 || record.body.trim().isEmpty()) {
-                failWithoutTransport(context, store, messageId,
-                        MessageLogStore.STATUS_FAILED, "전화번호 또는 문자 내용을 확인해주세요.");
-                return;
-            }
-
-            List<String> unresolved = MessageTemplateEngine.findPlaceholders(record.body);
-            if (!unresolved.isEmpty()) {
-                failWithoutTransport(context, store, messageId,
-                        MessageLogStore.STATUS_FAILED,
-                        "치환되지 않은 변수가 남아 발송하지 않았습니다: "
-                                + MessageTemplateEngine.describeVariables(unresolved));
-                return;
-            }
-
-            SmsManager manager = SmsManager.getSmsManagerForSubscriptionId(record.subscriptionId);
-            ArrayList<String> parts = manager.divideMessage(record.body);
-            if (parts == null || parts.isEmpty()) {
-                failWithoutTransport(context, store, messageId,
-                        MessageLogStore.STATUS_FAILED, "문자 내용을 분할하지 못했습니다.");
-                return;
-            }
-
-            ArrayList<PendingIntent> sentIntents = new ArrayList<>();
-            for (int i = 0; i < parts.size(); i++) {
-                Intent sent = new Intent(context, SmsStatusReceiver.class)
-                        .setAction(SmsStatusReceiver.ACTION_SENT)
-                        .setPackage(context.getPackageName())
-                        .setData(Uri.parse("calltag://sms-sent/" + messageId + "/" + i))
-                        .putExtra(SmsStatusReceiver.EXTRA_MESSAGE_ID, messageId)
-                        .putExtra(SmsStatusReceiver.EXTRA_PART_INDEX, i)
-                        .putExtra(SmsStatusReceiver.EXTRA_PART_COUNT, parts.size());
-                int requestCode = (int) ((messageId * 31L + i) & 0x7fffffffL);
-                sentIntents.add(PendingIntent.getBroadcast(
-                        context, requestCode, sent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-            }
-
-            store.markSending(messageId);
-            if (parts.size() == 1) {
-                manager.sendTextMessage(normalized, null, parts.get(0), sentIntents.get(0), null);
-            } else {
-                manager.sendMultipartTextMessage(normalized, null, parts, sentIntents, null);
-            }
-        } catch (SecurityException error) {
-            store.markFailed(messageId, "문자 발송 권한을 확인해주세요.");
+            MmsComposer.postComposeNotification(context, messageId);
             CampaignRuntimeManager.onSendResult(context, messageId, false, Integer.MIN_VALUE);
         } catch (RuntimeException error) {
             String message = error.getMessage();

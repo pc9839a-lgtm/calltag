@@ -20,7 +20,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
-/** 무료기간 종료 전·후 안내. 고객 데이터는 지우지 않고 자동화만 제한한다. */
+/** 무료기간 종료 전·후 안내. 고객 기록 열람을 지원한다. */
 public final class EntitlementNoticeActivity extends Activity {
     private static final String PREFS = "calltag_entitlement_notices";
     private static final String KEY_LAST_CODE = "last_code";
@@ -151,8 +151,8 @@ public final class EntitlementNoticeActivity extends Activity {
         card.addView(titleView, titleParams);
 
         String detail = expired
-                ? "고객·상담 기록은 그대로 보관됩니다. 통화 후 정리와 문자 자동화는 이용권을 시작하면 다시 사용할 수 있습니다."
-                : "종료 후에도 고객·상담 기록은 그대로 보관됩니다. 통화 후 정리와 문자 자동화만 일시 중지됩니다.";
+                ? "고객·상담 기록은 그대로 보관됩니다. 고객관리와 문자 기능는 이용권을 시작하면 다시 사용할 수 있습니다."
+                : "종료 후에도 고객·상담 기록은 그대로 보관됩니다. 고객관리와 문자 기능만 일시 중지됩니다.";
         TextView detailView = text(detail, 15f, SUBTEXT, false);
         detailView.setLineSpacing(0f, 1.35f);
         LinearLayout.LayoutParams detailParams = wrap();

@@ -28,9 +28,9 @@ android {
         applicationId 'kr.pagero.calltag'
         minSdk 26
         targetSdk 36
-        // 2026-10-26: Firebase Analytics and Crashlytics, preserving SMS consent fixes.
-        versionCode 2026111301
-        versionName '0.44.66'
+        // Customer management and user-confirmed messaging without restricted SMS or call log permissions.
+        versionCode 2026120201
+        versionName '0.44.73'
         manifestPlaceholders = [firebaseCollectionEnabled: 'false']
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 

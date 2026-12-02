@@ -5,8 +5,6 @@ import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
-import android.provider.Settings;
-import android.telephony.SubscriptionManager;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -32,41 +30,12 @@ public final class DiagnosticReport {
         append(report, "단말: " + clean(Build.MANUFACTURER) + " " + clean(Build.MODEL));
 
         append(report, "");
-        append(report, "[필수 권한]");
-        permission(report, warnings, app, Manifest.permission.SEND_SMS, "문자 발송", true);
-        permission(report, warnings, app, Manifest.permission.READ_PHONE_STATE, "전화 상태", true);
-        permission(report, warnings, app, Manifest.permission.READ_PHONE_NUMBERS, "전화번호", true);
-        permission(report, warnings, app, Manifest.permission.READ_CALL_LOG, "통화기록", true);
-        permission(report, warnings, app, Manifest.permission.READ_CONTACTS, "연락처 읽기", true);
-        permission(report, warnings, app, Manifest.permission.WRITE_CONTACTS, "연락처 수정", true);
+        append(report, "[알림]");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permission(report, warnings, app, Manifest.permission.POST_NOTIFICATIONS, "알림", true);
         } else {
             append(report, "알림: OS 별도 권한 불필요");
         }
-        boolean overlay = Settings.canDrawOverlays(app);
-        append(report, "다른 앱 위 표시: " + yesNo(overlay));
-        if (!overlay) warnings.add("다른 앱 위 표시 권한이 꺼져 있습니다.");
-
-        append(report, "");
-        append(report, "[SIM·회선]");
-        List<SimProfileManager.Profile> profiles = SimProfileManager.activeProfiles(app);
-        int selectedId = MessageAutomationStore.selectedSubscriptionId(app);
-        boolean selectedValid = false;
-        append(report, "활성 회선 수: " + profiles.size());
-        append(report, "선택 회선 ID: " + selectedId);
-        for (SimProfileManager.Profile profile : profiles) {
-            boolean selected = profile.subscriptionId == selectedId;
-            selectedValid |= selected;
-            append(report, (selected ? "선택 · " : "대기 · ") + profile.label()
-                    + " · ID " + profile.subscriptionId);
-        }
-        if (profiles.isEmpty()) {
-            warnings.add("활성 SIM 정보를 확인하지 못했습니다. 권한 또는 SIM 상태를 확인해주세요.");
-        } else if (!SubscriptionManager.isValidSubscriptionId(selectedId) || !selectedValid) {
-            warnings.add("선택한 문자 회선이 현재 활성 회선과 일치하지 않습니다.");
-        }
-
         CallTagDbHelper crm = new CallTagDbHelper(app);
         MessageGroupStore groups = new MessageGroupStore(app);
         MessageLogStore messages = new MessageLogStore(app);
