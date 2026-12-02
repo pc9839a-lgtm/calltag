@@ -22,15 +22,15 @@ public final class AccountDataScope {
         return original + "-owner-" + fingerprint(owner);
     }
 
-    private static String fingerprint(String owner) {
+    static String fingerprint(String value) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(owner.getBytes(StandardCharsets.UTF_8));
+                    .digest(value.getBytes(StandardCharsets.UTF_8));
             StringBuilder hex = new StringBuilder(32);
             for (int i = 0; i < 16; i++) {
-                int value = digest[i] & 0xff;
-                hex.append(Character.forDigit(value >>> 4, 16));
-                hex.append(Character.forDigit(value & 0x0f, 16));
+                int b = digest[i] & 0xff;
+                hex.append(Character.forDigit(b >>> 4, 16));
+                hex.append(Character.forDigit(b & 0x0f, 16));
             }
             return hex.toString();
         } catch (NoSuchAlgorithmException impossible) {

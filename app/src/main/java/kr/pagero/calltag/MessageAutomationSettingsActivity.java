@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -25,6 +26,7 @@ import java.util.List;
 /** 자동문자의 발송 유형·템플릿·후속 시점을 한 화면에서 설정한다. */
 public final class MessageAutomationSettingsActivity extends Activity {
     private static final int REQUEST_SMS = 8201;
+    private static final int REQUEST_CALENDAR = 8202;
     private static final int REQUEST_CONNECTED = 8301;
     private static final int REQUEST_MISSED = 8302;
     private static final int REQUEST_FOLLOW_UP = 8303;
@@ -36,6 +38,7 @@ public final class MessageAutomationSettingsActivity extends Activity {
     private TextView connectedTemplate;
     private TextView missedTemplate;
     private TextView followTemplate;
+    private TextView calendarSummary;
 
     private boolean businessHoursValue;
     private int delayDaysValue;
@@ -76,7 +79,7 @@ public final class MessageAutomationSettingsActivity extends Activity {
         back.setFocusable(true);
         back.setOnClickListener(v -> finish());
         header.addView(back, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        TextView screenTitle = title("자동문자", 22f);
+        TextView screenTitle = title("통화 후 자동화", 22f);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         titleParams.leftMargin = dp(8);
@@ -119,6 +122,18 @@ public final class MessageAutomationSettingsActivity extends Activity {
         arrow.setGravity(Gravity.CENTER);
         common.addView(arrow, new LinearLayout.LayoutParams(dp(30), dp(44)));
         root.addView(common, topMargin(16));
+
+        root.addView(sectionLabel("캘린더"), topMargin(20));
+        LinearLayout calendarRow = new LinearLayout(this);
+        calendarRow.setOrientation(LinearLayout.VERTICAL);
+        calendarRow.setPadding(dp(14), dp(12), dp(14), dp(12));
+        calendarRow.setBackgroundResource(R.drawable.bg_clickable_row);
+        calendarRow.addView(title("후속 일정 자동 등록  ›", 15f), matchWrap());
+        calendarSummary = body("");
+        calendarRow.addView(calendarSummary, topMargin(4));
+        calendarRow.setFocusable(true);
+        calendarRow.setOnClickListener(v -> configureCalendarRule());
+        root.addView(calendarRow, topMargin(8));
 
         Button save = button("저장", true);
         save.setOnClickListener(v -> save());
@@ -376,6 +391,122 @@ public final class MessageAutomationSettingsActivity extends Activity {
         renderTemplate(connectedTemplate, MessageTemplateStore.PURPOSE_INCOMING, "");
         renderTemplate(missedTemplate, MessageTemplateStore.PURPOSE_MISSED, "");
         renderTemplate(followTemplate, MessageTemplateStore.PURPOSE_FOLLOW_UP, delayDaysValue + "일 후 · ");
+        renderCalendarRule();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        renderCalendarRule();
+    }
+
+    private void renderCalendarRule() {
+        if (calendarSummary == null) return;
+        CallCalendarRule.Settings rule = CallCalendarRule.load(this);
+        if (!rule.enabled()) {
+            calendarSummary.setText("꺼짐");
+            return;
+        }
+        String result = CallCalendarRule.lastResult(this);
+        calendarSummary.setText(rule.trigger.label + " · " + rule.days + "일 후"
+                + (result.isEmpty() ? "" : "\n" + result));
+    }
+
+    private void configureCalendarRule() {
+        if (!CallCalendarRule.hasPermissions(this)) {
+            AlertDialog.Builder dialog = new AlertDialog.Builder(this, R.style.Theme_CallTag_Dialog)
+                    .setTitle("캘린더 접근")
+                    .setMessage("저장할 캘린더를 고르고, 설정한 통화 조건에 맞으면 후속 일정을 추가합니다.");
+            if (CallCalendarRule.load(this).enabled()) {
+                dialog.setNeutralButton("자동 일정 끄기", (prompt, which) -> disableCalendarRule());
+            }
+            dialog.setNegativeButton("취소", null)
+                    .setPositiveButton("권한 허용", (prompt, which) -> requestPermissions(
+                            new String[]{Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR},
+                            REQUEST_CALENDAR))
+                    .show();
+            return;
+        }
+        showCalendarRuleDialog();
+    }
+
+    private void showCalendarRuleDialog() {
+        List<CallCalendarRule.Target> calendars = CallCalendarRule.targets(this);
+        CallCalendarRule.Settings rule = CallCalendarRule.load(this);
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this, R.style.Theme_CallTag_Dialog)
+                .setTitle("후속 일정 자동 등록")
+                .setNegativeButton("취소", null);
+        if (rule.enabled()) {
+            dialog.setNeutralButton("자동 일정 끄기", (prompt, which) -> disableCalendarRule());
+        }
+        if (calendars.isEmpty()) {
+            dialog.setMessage("저장 가능한 캘린더가 없습니다. 휴대전화 캘린더에 계정을 추가해주세요.").show();
+            return;
+        }
+        LinearLayout fields = new LinearLayout(this);
+        fields.setOrientation(LinearLayout.VERTICAL);
+        fields.setPadding(dp(20), dp(8), dp(20), dp(12));
+        CallCalendarRule.Trigger[] triggers = CallCalendarRule.Trigger.values();
+        List<String> triggerNames = new ArrayList<>();
+        for (CallCalendarRule.Trigger trigger : triggers) triggerNames.add(trigger.label);
+        fields.addView(fieldLabel("실행 조건"), matchWrap());
+        Spinner trigger = calendarSpinner(triggerNames);
+        trigger.setSelection(rule.trigger.ordinal());
+        fields.addView(trigger, matchWrap());
+
+        List<String> calendarNames = new ArrayList<>();
+        calendarNames.add("저장할 캘린더 선택");
+        int selected = 0;
+        for (CallCalendarRule.Target calendar : calendars) {
+            calendarNames.add(calendar.label);
+            if (calendar.id == rule.calendarId) selected = calendarNames.size() - 1;
+        }
+        fields.addView(fieldLabel("캘린더"), topMargin(12));
+        Spinner destination = calendarSpinner(calendarNames);
+        destination.setSelection(selected);
+        fields.addView(destination, matchWrap());
+
+        fields.addView(fieldLabel("통화 후 며칠 뒤 · 1~30일"), topMargin(12));
+        EditText days = numberInput("1");
+        days.setText(String.valueOf(rule.days));
+        fields.addView(days, matchWrap());
+        AlertDialog settings = dialog.setView(fields).setPositiveButton("저장", null).create();
+        settings.setOnShowListener(ignored -> {
+            CallTagDialogStyler.apply(settings);
+            settings.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                int index = destination.getSelectedItemPosition() - 1;
+                if (index < 0) {
+                    Toast.makeText(this, "캘린더를 선택해주세요.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                int value = parse(days, -1);
+                if (value < 1 || value > 30) {
+                    days.setError("1~30일 사이로 입력해주세요.");
+                    return;
+                }
+                CallCalendarRule.save(this, calendars.get(index).id,
+                        triggers[trigger.getSelectedItemPosition()], value);
+                renderCalendarRule();
+                settings.dismiss();
+            });
+        });
+        settings.show();
+    }
+
+    private Spinner calendarSpinner(List<String> labels) {
+        Spinner spinner = new Spinner(this);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, labels);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
+        spinner.setMinimumHeight(dp(48));
+        return spinner;
+    }
+
+    private void disableCalendarRule() {
+        CallCalendarRule.Settings current = CallCalendarRule.load(this);
+        CallCalendarRule.save(this, -1L, current.trigger, current.days);
+        renderCalendarRule();
     }
 
     private void renderTemplate(TextView view, String purpose, String prefix) {
@@ -423,6 +554,11 @@ public final class MessageAutomationSettingsActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_CALENDAR) {
+            if (CallCalendarRule.hasPermissions(this)) showCalendarRuleDialog();
+            else Toast.makeText(this, "캘린더 권한이 필요합니다.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (requestCode != REQUEST_SMS) return;
         if (checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
             saveApprovedSettings();

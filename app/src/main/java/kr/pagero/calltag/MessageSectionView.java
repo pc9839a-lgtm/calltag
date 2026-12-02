@@ -45,8 +45,8 @@ public final class MessageSectionView extends LinearLayout {
                 "고객을 선택하고 바로 문자 작성",
                 CustomerMessagePickerActivity.class);
         addPrimaryRow(primaryMenu,
-                "통화후 자동문자",
-                "통화 종료 후 조건에 맞춰 자동 발송",
+                "통화 후 자동화",
+                "통화 조건에 따라 문자 발송과 후속 일정 등록",
                 MessageAutomationSettingsActivity.class);
         addPrimaryRow(primaryMenu,
                 "페이지로 문의접수문자",

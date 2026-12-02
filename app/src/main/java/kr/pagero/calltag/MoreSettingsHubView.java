@@ -53,7 +53,7 @@ public final class MoreSettingsHubView extends LinearLayout {
         addView(search, new LayoutParams(LayoutParams.MATCH_PARENT, dp(48)));
 
         Section work = section("고객과 문자");
-        work.addMenu("통화 후 자동문자", "수신 발신 부재중 자동 문자 SMS 발송 설정",
+        work.addMenu("통화 후 자동화", "수신 발신 부재중 자동 문자 SMS 발송 캘린더 설정",
                 v -> start(MessageAutomationSettingsActivity.class));
         work.addMenu("문자 관리", "통화 후 자동문자 템플릿 그룹 단체문자 발송 관리",
                 v -> start(SettingsGroupActivity.intent(getContext(), SettingsGroupActivity.GROUP_MESSAGE)));

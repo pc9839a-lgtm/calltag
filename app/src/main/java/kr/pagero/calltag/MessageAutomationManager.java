@@ -21,6 +21,7 @@ public final class MessageAutomationManager {
 
     public static void onCallResolved(Context context, CallRecord record, Customer customer) {
         if (record == null || !FeatureEntitlementStore.hasMessageAccess(context)) return;
+        CallCalendarRule.onCallResolved(context, record);
         MessageAutomationStore.ensureDefaults(context);
         MessageTemplateStore.ensureDefaults(context);
         if (!MessageAutomationStore.isEnabled(context)) return;

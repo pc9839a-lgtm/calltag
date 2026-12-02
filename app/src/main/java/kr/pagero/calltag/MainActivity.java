@@ -912,7 +912,7 @@ public final class MainActivity extends Activity {
 
     private void renderMoreMenu() {
         moreMenuList.removeAllViews();
-        addMenuRow("통화 후 자동문자", "수신·발신·부재중 전화 이후 문자 자동발송 설정",
+        addMenuRow("통화 후 자동화", "통화 조건에 따른 문자와 캘린더 일정",
                 v -> startActivity(new Intent(this, MessageAutomationSettingsActivity.class)));
         addMenuRow("고객 상태 편집", "고객 상태 이름과 색상 변경", v -> openStageSettings());
         addMenuRow("일정 종류 편집", "전화·미팅·자료 보내기 이름과 색상 변경", v -> openTaskTypeSettings());
