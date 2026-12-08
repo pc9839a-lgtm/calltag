@@ -109,57 +109,71 @@
     .calltag-intro[open]{
       position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
       margin:0;padding:0;border:0;overflow:hidden;
-      display:grid;place-items:center;background:#0b0d16;color:#f7f8fb;
+      display:grid;place-items:center;background:#090b12;color:#f7f8fb;
       animation:calltag-intro-exit 3s both;
     }
     .calltag-intro::backdrop{background:transparent}
     html:has(.calltag-intro[open]){overflow:hidden}
     .calltag-intro__stage{
-      display:grid;justify-items:center;gap:clamp(20px,4vmin,40px);
-      padding:24px;text-align:center;pointer-events:none;
+      position:relative;isolation:isolate;display:grid;justify-items:center;
+      gap:clamp(20px,3.8vmin,42px);padding:24px;text-align:center;pointer-events:none;
+    }
+    .calltag-intro__stage::before{
+      content:"";position:absolute;left:50%;top:50%;z-index:-1;
+      width:min(90vmin,760px);aspect-ratio:1;
+      background:radial-gradient(circle,rgba(59,111,255,.23),transparent 62%);
+      animation:calltag-intro-light 1450ms cubic-bezier(.2,.85,.25,1) both;
     }
     .calltag-intro__icon{
       position:relative;isolation:isolate;display:grid;place-items:center;
-      width:clamp(74px,17vmin,126px);aspect-ratio:1;
-      animation:calltag-intro-icon 920ms cubic-bezier(.2,.85,.25,1) both;
+      width:clamp(72px,15vmin,116px);aspect-ratio:1;
+      animation:calltag-intro-icon 960ms cubic-bezier(.22,1,.36,1) both;
     }
     .calltag-intro__tile{
-      display:grid;place-items:center;width:100%;height:100%;border-radius:28%;
-      background:#3b6fff;color:#fff;box-shadow:0 10px 52px rgba(59,111,255,.36);
+      display:grid;place-items:center;width:100%;height:100%;border-radius:26%;
+      border:1px solid rgba(197,210,255,.42);
+      background:#3b6fff;color:#fff;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 14px 38px rgba(36,87,239,.36);
     }
     .calltag-intro__tile svg{width:52%;height:52%}
     .calltag-intro__icon::before,.calltag-intro__icon::after{
-      content:"";position:absolute;inset:-18%;z-index:-1;border:1px solid #7c99ff;border-radius:36%;
-      animation:calltag-intro-ring 1400ms .22s cubic-bezier(.2,.7,.25,1) both;
+      content:"";position:absolute;inset:-20%;z-index:-1;border:1px solid #7c99ff;border-radius:50%;
+      animation:calltag-intro-ring 1120ms .18s cubic-bezier(.18,.72,.3,1) both;
     }
-    .calltag-intro__icon::after{animation-delay:.45s}
+    .calltag-intro__icon::after{animation-delay:.36s}
     .calltag-intro__title{
-      margin:0;font-size:clamp(50px,12vmin,126px);font-weight:900;line-height:1;
-      letter-spacing:-.07em;white-space:nowrap;
-      animation:calltag-intro-title 660ms .53s cubic-bezier(.2,.85,.25,1) both;
+      margin:0;font-size:clamp(64px,16vmin,154px);font-weight:950;line-height:1;
+      letter-spacing:-.075em;white-space:nowrap;
+      animation:calltag-intro-title 720ms .43s cubic-bezier(.22,1,.36,1) both;
     }
     .calltag-intro__controls{
       position:absolute;right:max(16px,env(safe-area-inset-right));
       bottom:max(14px,env(safe-area-inset-bottom));margin:0;
     }
     .calltag-intro__skip{
-      min-height:44px;padding:0 12px;border:0;border-radius:8px;
-      color:#b4bbce;background:transparent;font-size:13px;cursor:pointer;
+      min-height:44px;padding:0 12px;border:1px solid transparent;border-radius:8px;
+      color:#aeb6cc;background:transparent;font-size:13px;cursor:pointer;
+    }
+    .calltag-intro__skip:hover,.calltag-intro__skip:focus-visible{border-color:#56617d}
+    @keyframes calltag-intro-light{
+      from{opacity:0;transform:translate(-50%,-50%) scale(.56)}
+      to{opacity:1;transform:translate(-50%,-50%) scale(1)}
     }
     @keyframes calltag-intro-icon{
-      0%{opacity:0;transform:translateY(52%) rotate(-18deg) scale(.62)}
-      36%{opacity:1;transform:translateY(52%) rotate(5deg) scale(1.08)}
-      54%{transform:translateY(46%) rotate(0) scale(1)}
+      0%{opacity:0;transform:translateY(80%) rotate(-14deg) scale(.6)}
+      34%{opacity:1;transform:translateY(80%) rotate(4deg) scale(1.11)}
+      52%{transform:translateY(67%) rotate(0) scale(1)}
       100%{transform:translateY(0) rotate(0) scale(1)}
     }
     @keyframes calltag-intro-ring{
-      0%{opacity:0;transform:scale(.74)}
-      22%{opacity:.8}
-      100%{opacity:0;transform:scale(1.8)}
+      0%{opacity:0;transform:scale(.62)}
+      26%{opacity:.66}
+      100%{opacity:0;transform:scale(2.6)}
     }
     @keyframes calltag-intro-title{
-      from{opacity:0;transform:translateY(.55em);clip-path:inset(0 0 100% 0)}
-      to{opacity:1;transform:translateY(0);clip-path:inset(0 0 0 0)}
+      0%{opacity:0;color:#7c99ff;transform:translateY(.32em) scale(.95);clip-path:inset(0 0 90% 0)}
+      68%{opacity:1;clip-path:inset(0 0 0 0)}
+      100%{opacity:1;color:#f7f8fb;transform:translateY(0) scale(1);clip-path:inset(0 0 0 0)}
     }
     @keyframes calltag-intro-exit{
       0%,84%{opacity:1}
@@ -284,7 +298,7 @@
   </script>
 </head>
 <body class="ct-fixed-install-enabled">
-  <dialog class="calltag-intro" id="calltag-intro" aria-label="콜태그 인트로">
+  <dialog class="calltag-intro" id="calltag-intro" aria-label="콜태그 인트로" autofocus>
     <div class="calltag-intro__stage">
       <div class="calltag-intro__icon" aria-hidden="true">
         <div class="calltag-intro__tile">
