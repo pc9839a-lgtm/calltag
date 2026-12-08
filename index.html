@@ -105,13 +105,63 @@
     }
     .app-hero-heading h1 span{display:block}
     .app-hero-heading h1 span + span{color:var(--blue-2)}
-    @media(prefers-reduced-motion:no-preference){
-      .app-hero-heading h1 span{animation:app-hero-title-rise 700ms cubic-bezier(.22,1,.36,1) both}
-      .app-hero-heading h1 span + span{animation-delay:130ms}
+
+    .calltag-intro[open]{
+      position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+      margin:0;padding:0;border:0;overflow:hidden;
+      display:grid;place-items:center;background:#0b0d16;color:#f7f8fb;
+      animation:calltag-intro-exit 3s both;
     }
-    @keyframes app-hero-title-rise{
-      from{opacity:.25;transform:translateY(18px)}
-      to{opacity:1;transform:translateY(0)}
+    .calltag-intro::backdrop{background:transparent}
+    html:has(.calltag-intro[open]){overflow:hidden}
+    .calltag-intro__stage{
+      display:grid;justify-items:center;gap:clamp(20px,4vmin,40px);
+      padding:24px;text-align:center;pointer-events:none;
+    }
+    .calltag-intro__icon{
+      position:relative;isolation:isolate;display:grid;place-items:center;
+      width:clamp(74px,17vmin,126px);aspect-ratio:1;
+      animation:calltag-intro-icon 920ms cubic-bezier(.2,.85,.25,1) both;
+    }
+    .calltag-intro__tile{
+      display:grid;place-items:center;width:100%;height:100%;border-radius:28%;
+      background:#3b6fff;color:#fff;box-shadow:0 10px 52px rgba(59,111,255,.36);
+    }
+    .calltag-intro__tile svg{width:52%;height:52%}
+    .calltag-intro__icon::before,.calltag-intro__icon::after{
+      content:"";position:absolute;inset:-18%;z-index:-1;border:1px solid #7c99ff;border-radius:36%;
+      animation:calltag-intro-ring 1400ms .22s cubic-bezier(.2,.7,.25,1) both;
+    }
+    .calltag-intro__icon::after{animation-delay:.45s}
+    .calltag-intro__title{
+      margin:0;font-size:clamp(50px,12vmin,126px);font-weight:900;line-height:1;
+      letter-spacing:-.07em;white-space:nowrap;
+      animation:calltag-intro-title 660ms .53s cubic-bezier(.2,.85,.25,1) both;
+    }
+    .calltag-intro__skip{
+      position:absolute;right:max(16px,env(safe-area-inset-right));
+      bottom:max(14px,env(safe-area-inset-bottom));
+      min-height:44px;padding:0 12px;border:0;border-radius:8px;
+      color:#b4bbce;background:transparent;font-size:13px;cursor:pointer;
+    }
+    @keyframes calltag-intro-icon{
+      0%{opacity:0;transform:translateY(52%) rotate(-18deg) scale(.62)}
+      36%{opacity:1;transform:translateY(52%) rotate(5deg) scale(1.08)}
+      54%{transform:translateY(46%) rotate(0) scale(1)}
+      100%{transform:translateY(0) rotate(0) scale(1)}
+    }
+    @keyframes calltag-intro-ring{
+      0%{opacity:0;transform:scale(.74)}
+      22%{opacity:.8}
+      100%{opacity:0;transform:scale(1.8)}
+    }
+    @keyframes calltag-intro-title{
+      from{opacity:0;transform:translateY(.55em);clip-path:inset(0 0 100% 0)}
+      to{opacity:1;transform:translateY(0);clip-path:inset(0 0 0 0)}
+    }
+    @keyframes calltag-intro-exit{
+      0%,84%{opacity:1}
+      100%{opacity:0;visibility:hidden}
     }
 
     .phone-stage{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:56px;align-items:center;margin-top:72px;padding:32px;border:1px solid var(--line-strong);border-radius:32px;background:linear-gradient(145deg,rgba(24,27,34,.95),rgba(13,15,19,.97));box-shadow:0 42px 120px rgba(0,0,0,.46);overflow:hidden}
@@ -232,6 +282,35 @@
   </script>
 </head>
 <body class="ct-fixed-install-enabled">
+  <dialog class="calltag-intro" id="calltag-intro" aria-label="콜태그 인트로">
+    <div class="calltag-intro__stage">
+      <div class="calltag-intro__icon" aria-hidden="true">
+        <div class="calltag-intro__tile">
+          <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M12 7h6l4 10-5 4a23 23 0 0 0 10 10l4-5 10 4v6c0 3-2 5-5 5C21 40 8 27 7 12c0-3 2-5 5-5Z" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M29 9a14 14 0 0 1 10 10m-10-3a6 6 0 0 1 3 3" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <p class="calltag-intro__title">고객관리</p>
+    </div>
+    <form method="dialog"><button class="calltag-intro__skip">건너뛰기</button></form>
+  </dialog>
+  <script>
+    (() => {
+      const intro = document.getElementById('calltag-intro');
+      if (!intro.showModal || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+
+      intro.addEventListener('animationend', event => {
+        if (event.target === intro && intro.open) intro.close();
+      });
+      const timeout = setTimeout(() => {
+        if (intro.open) intro.close();
+      }, 3200);
+      intro.addEventListener('close', () => clearTimeout(timeout), { once: true });
+      intro.showModal();
+    })();
+  </script>
   <header class="header" id="header">
     <div class="wrap header-inner">
       <a class="logo" href="#top" aria-label="콜태그 홈"><span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4h14v10a5 5 0 0 1-5 5h-2l-4 3v-3H5V4Z" fill="white"/><circle cx="9.5" cy="11" r="1.2" fill="#3b6fff"/><circle cx="14.5" cy="11" r="1.2" fill="#3b6fff"/></svg></span>콜태그</a>
