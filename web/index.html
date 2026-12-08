@@ -138,9 +138,11 @@
       letter-spacing:-.07em;white-space:nowrap;
       animation:calltag-intro-title 660ms .53s cubic-bezier(.2,.85,.25,1) both;
     }
-    .calltag-intro__skip{
+    .calltag-intro__controls{
       position:absolute;right:max(16px,env(safe-area-inset-right));
-      bottom:max(14px,env(safe-area-inset-bottom));
+      bottom:max(14px,env(safe-area-inset-bottom));margin:0;
+    }
+    .calltag-intro__skip{
       min-height:44px;padding:0 12px;border:0;border-radius:8px;
       color:#b4bbce;background:transparent;font-size:13px;cursor:pointer;
     }
@@ -279,7 +281,7 @@
       </div>
       <p class="calltag-intro__title">고객관리</p>
     </div>
-    <form method="dialog"><button class="calltag-intro__skip">건너뛰기</button></form>
+    <form class="calltag-intro__controls" method="dialog"><button class="calltag-intro__skip">건너뛰기</button></form>
   </dialog>
   <script>
     (() => {
