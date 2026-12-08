@@ -9,12 +9,6 @@
     style.id='ct-landing-stabilizer-v1-style';
     style.textContent=`
       #app.hero-app{padding-bottom:120px!important}
-      #app .ct-original-hero-heading{text-align:center;position:relative;z-index:1}
-      #app .ct-original-hero-heading .hero-kicker{display:block!important;margin:0 0 20px!important;color:var(--blue-2)!important;font-size:18px!important;font-weight:900!important;letter-spacing:-.03em!important}
-      #app .ct-original-hero-heading h1{margin:0!important;font-size:clamp(62px,8.2vw,118px)!important;line-height:.94!important;letter-spacing:-.085em!important}
-      #app .ct-original-hero-heading h1 span{color:var(--blue-2)!important}
-      #app .ct-original-hero-heading>p:last-child{margin:26px auto 0!important;max-width:720px!important;color:var(--muted)!important;font-size:clamp(17px,1.75vw,22px)!important;line-height:1.55!important;letter-spacing:-.025em!important}
-      #app .ct-live-hero-actions{display:none!important}
       #web{display:none!important}
       #pricing.ct-pricing-policy-v1{position:relative;overflow:hidden;padding:190px 0 210px!important;background:#0d0f13;border-top:1px solid rgba(255,255,255,.105);border-bottom:1px solid rgba(255,255,255,.105)}
       #pricing.ct-pricing-policy-v1 .ct-price-policy-wrap{position:relative;z-index:1;width:min(1120px,calc(100% - 48px));margin:0 auto}
@@ -36,25 +30,10 @@
       #pricing.ct-pricing-policy-v1 .ct-price-policy-list i{width:22px;height:22px;display:grid;place-items:center;flex:0 0 auto;border-radius:50%;background:rgba(59,111,255,.16);color:#8fa6ff;font-size:12px;font-style:normal;font-weight:950}
       #pricing.ct-pricing-policy-v1 .ct-price-policy-cta{min-height:64px;display:flex;align-items:center;justify-content:center;margin-top:38px;border-radius:16px;background:#3b6fff;color:#fff!important;font-size:17px;font-weight:950;text-decoration:none;box-shadow:0 18px 44px rgba(59,111,255,.24)}
       #pricing.ct-pricing-policy-v1 .ct-price-policy-note{margin:16px 0 0;text-align:center;color:#777f8d;font-size:13px;font-weight:750}
-      @media(max-width:820px){#app .ct-original-hero-heading h1{font-size:clamp(56px,15vw,86px)!important}#app .ct-original-hero-heading>p:last-child{font-size:17px!important}}
       @media(max-width:700px){#pricing.ct-pricing-policy-v1{padding:126px 0 140px!important}#pricing.ct-pricing-policy-v1 .ct-price-policy-wrap{width:min(100% - 36px,720px)}#pricing.ct-pricing-policy-v1 .ct-price-policy-card{margin-top:48px;padding:30px 24px;border-radius:24px}#pricing.ct-pricing-policy-v1 .ct-price-policy-top{display:block}#pricing.ct-pricing-policy-v1 .ct-price-policy-price{margin-top:30px;text-align:left}#pricing.ct-pricing-policy-v1 .ct-price-policy-list{grid-template-columns:1fr}}
-      @media(max-width:560px){#app.hero-app{padding-bottom:72px!important}#app .ct-original-hero-heading .hero-kicker{font-size:15px!important}#app .ct-original-hero-heading h1{font-size:53px!important}#app .ct-original-hero-heading>p:last-child{max-width:330px!important;font-size:16px!important}}
+      @media(max-width:560px){#app.hero-app{padding-bottom:72px!important}}
     `;
     document.head.append(style);
-  };
-
-  const patchHero=()=>{
-    const app=document.getElementById('app');
-    if(!app)return;
-    let heading=app.querySelector('.ct-original-hero-heading')||app.querySelector('.hero-heading');
-    if(!heading)return;
-    if(heading.dataset.ctHeroFinal==='1'){app.querySelectorAll('.ct-live-hero-actions').forEach(node=>node.remove());return;}
-    heading.classList.remove('hero-heading','ct-live-hero-enter');
-    heading.classList.add('ct-original-hero-heading');
-    delete heading.dataset.ctHeroAnimated;
-    const markup='<p class="hero-kicker">통화 후 고객관리</p><h1>1명의 고객도<br><span>놓치지 않습니다.</span></h1><p>통화가 끝난 뒤 고객을 태그하면 상담 상태와 다음 할 일이 바로 정리됩니다.</p>';
-    if(heading.innerHTML!==markup)heading.innerHTML=markup;
-    app.querySelectorAll('.ct-live-hero-actions').forEach(node=>node.remove());
   };
 
   const patchAppOnly=()=>{
@@ -104,7 +83,6 @@
 
   const applyStable=()=>{
     installStyle();
-    patchHero();
     patchAppOnly();
     patchPricing();
   };
